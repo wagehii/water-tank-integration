@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "author": "Team 1 / Pair 1 - integration version",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": -46.8, "left": -2.4, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "hcsr04", "top": -186.2, "left": 180.2, "attrs": { "distance": "35" } },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": 60.1, "left": 196.6, "attrs": { "value": "0" } },
+    { "type": "wokwi-slide-switch", "id": "sw1", "top": 195.1, "left": 158.2, "attrs": { "value": "" } },
+    { "type": "wokwi-led", "id": "ledPump", "top": -80, "left": -180, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "rPump", "top": -30, "left": -170, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "ledValve", "top": 40, "left": -180, "attrs": { "color": "green" } },
+    { "type": "wokwi-resistor", "id": "rValve", "top": 90, "left": -170, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "hcsr04:VCC", "esp:5V", "red", [ "v0" ] ],
+    [ "hcsr04:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "hcsr04:TRIG", "esp:5", "green", [ "v0" ] ],
+    [ "hcsr04:ECHO", "esp:18", "green", [ "v0" ] ],
+
+    [ "pot1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot1:SIG", "esp:34", "orange", [ "v0" ] ],
+
+    [ "sw1:1", "esp:GND.3", "black", [ "v0" ] ],
+    [ "sw1:2", "esp:27", "blue", [ "v0" ] ],
+    [ "sw1:3", "esp:3V3", "red", [ "v0" ] ],
+
+    [ "esp:26", "rPump:1", "green", [ "v0" ] ],
+    [ "rPump:2", "ledPump:A", "green", [ "v0" ] ],
+    [ "ledPump:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:25", "rValve:1", "purple", [ "v0" ] ],
+    [ "rValve:2", "ledValve:A", "purple", [ "v0" ] ],
+    [ "ledValve:C", "esp:GND.2", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
