@@ -221,3 +221,6 @@ and can stop it.
   closes the outlet.
 * On a free Wokwi plan the demo depends on a public test broker, which is shared with the
   world. Use the paid IoT Gateway or `fake_esp32.py` for a clean, private run.
+
+  
+Full run guide: [RUNNING.md](RUNNING.md)
