@@ -1,0 +1,1545 @@
+[
+  {
+    "id": "flow_main",
+    "type": "tab",
+    "label": "Water Tank",
+    "disabled": false,
+    "info": "Water tank digital twin: MQTT in from telemetry / twin / alarm, dashboard widgets, control and what-if out."
+  },
+  {
+    "id": "broker_cfg",
+    "type": "mqtt-broker",
+    "name": "Water Tank Broker  (EDIT HOST + PORT HERE)",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": ""
+  },
+  {
+    "id": "dash_base_9f21",
+    "type": "ui_base",
+    "name": "Water Tank Dashboard",
+    "theme": {
+      "name": "theme-light"
+    },
+    "site": {
+      "name": "Water Tank Digital Twin",
+      "hideToolbar": "false",
+      "allowSwipe": "true",
+      "lockMenu": "false",
+      "allowTempTheme": "true",
+      "dateFormat": "DD/MM/YYYY",
+      "sizes": {
+        "sx": 48,
+        "sy": 48,
+        "gx": 6,
+        "gy": 6,
+        "cx": 6,
+        "cy": 6,
+        "px": 0,
+        "py": 0
+      }
+    }
+  },
+  {
+    "id": "tab_main",
+    "type": "ui_tab",
+    "name": "Water Tank",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "g_levels",
+    "type": "ui_group",
+    "name": "Levels",
+    "tab": "tab_main",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "g_status",
+    "type": "ui_group",
+    "name": "Status",
+    "tab": "tab_main",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "g_control",
+    "type": "ui_group",
+    "name": "Control",
+    "tab": "tab_main",
+    "order": 3,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "g_sim",
+    "type": "ui_group",
+    "name": "What-if simulation",
+    "tab": "tab_main",
+    "order": 4,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "g_alarms",
+    "type": "ui_group",
+    "name": "Alarms",
+    "tab": "tab_main",
+    "order": 5,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "in_telemetry",
+    "type": "mqtt in",
+    "name": "telemetry",
+    "topic": "waterTank/v1/telemetry",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "broker_cfg",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 120,
+    "wires": [
+      [
+        "fn_telemetry"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "in_twin",
+    "type": "mqtt in",
+    "name": "twin/state",
+    "topic": "waterTank/v1/twin/state",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_cfg",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 220,
+    "wires": [
+      [
+        "fn_twin"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "in_alarm",
+    "type": "mqtt in",
+    "name": "alarm",
+    "topic": "waterTank/v1/alarm",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_cfg",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 620,
+    "wires": [
+      [
+        "fn_alarm"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "in_simres",
+    "type": "mqtt in",
+    "name": "simulation/result",
+    "topic": "waterTank/v1/simulation/result",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_cfg",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 760,
+    "wires": [
+      [
+        "fn_simres"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_telemetry",
+    "type": "function",
+    "name": "split telemetry",
+    "func": "\nvar t = msg.payload || {};\nflow.set(\"lastTelMs\", Date.now());\nflow.set(\"tel\", t);\nif (typeof t.setpointPct === \"number\") flow.set(\"lastSetpoint\", t.setpointPct);\nif (typeof t.waterLevelPct === \"number\") flow.set(\"meas\", t.waterLevelPct);\nreturn [\n  { topic: \"Measured\",  payload: t.waterLevelPct },   // 1 gauge + chart\n  { payload: t.pumpState },                          // 2 pump\n  { payload: t.valveState },                         // 3 valve\n  { payload: t.controlMode },                        // 4 mode\n  { payload: t.safetyState },                        // 5 safety\n  { payload: t.sensorValid },                        // 6 sensor\n  { topic: \"setpoint\", payload: t.setpointPct }       // 7 setpoint on chart\n];\n",
+    "outputs": 7,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "ui_gauge_meas",
+        "ui_chart"
+      ],
+      [
+        "ui_pump"
+      ],
+      [
+        "ui_valve"
+      ],
+      [
+        "ui_mode"
+      ],
+      [
+        "ui_safety"
+      ],
+      [
+        "ui_sensor"
+      ],
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_twin",
+    "type": "function",
+    "name": "split twin/state",
+    "func": "\nvar s = msg.payload || {};\nflow.set(\"pred\", s.predictedLevelPct);\nvar meas = flow.get(\"meas\");\nvar err = (typeof meas === \"number\" && typeof s.predictedLevelPct === \"number\")\n            ? (s.predictedLevelPct - meas) : null;\nreturn [\n  { topic: \"Predicted\", payload: s.predictedLevelPct },  // 1 gauge + chart\n  { payload: (err === null ? \"-\" : (err > 0 ? \"+\" : \"\") + err.toFixed(2) + \" pp\") }, // 2 error\n  { payload: s.modelStatus }                             // 3 model status\n];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 160,
+    "y": 220,
+    "wires": [
+      [
+        "ui_gauge_pred",
+        "ui_chart"
+      ],
+      [
+        "ui_error"
+      ],
+      [
+        "ui_model"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_gauge_meas",
+    "type": "ui_gauge",
+    "name": "Measured level",
+    "group": "g_levels",
+    "order": 1,
+    "width": 3,
+    "height": 4,
+    "gtype": "donut",
+    "title": "Measured level",
+    "label": "%",
+    "format": "{{value | number:1}}",
+    "min": 0,
+    "max": "100",
+    "colors": [
+      "#2196f3"
+    ],
+    "seg1": "",
+    "seg2": "",
+    "diff": false,
+    "className": "",
+    "x": 420,
+    "y": 60,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_gauge_pred",
+    "type": "ui_gauge",
+    "name": "Predicted level",
+    "group": "g_levels",
+    "order": 2,
+    "width": 3,
+    "height": 4,
+    "gtype": "donut",
+    "title": "Predicted level (twin)",
+    "label": "%",
+    "format": "{{value | number:1}}",
+    "min": 0,
+    "max": "100",
+    "colors": [
+      "#9c27b0"
+    ],
+    "seg1": "",
+    "seg2": "",
+    "diff": false,
+    "className": "",
+    "x": 620,
+    "y": 60,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_chart",
+    "type": "ui_chart",
+    "name": "Measured vs predicted",
+    "group": "g_levels",
+    "order": 3,
+    "width": 6,
+    "height": 6,
+    "label": "Measured vs predicted level (%)",
+    "chartType": "line",
+    "legend": true,
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "waiting for data",
+    "dot": false,
+    "ymin": "0",
+    "ymax": "100",
+    "removeOlder": "1",
+    "removeOlderPoints": "7200",
+    "removeOlderUnit": "3600",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#2196f3",
+      "#9c27b0",
+      "#a6bbcf",
+      "#a6bbcf",
+      "#a6bbcf",
+      "#a6bbcf",
+      "#a6bbcf",
+      "#a6bbcf",
+      "#a6bbcf"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "x": 420,
+    "y": 180,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_error",
+    "type": "ui_text",
+    "name": "Model error",
+    "group": "g_levels",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "label": "Model error (pp)",
+    "format": "{{value}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 420,
+    "y": 260,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_model",
+    "type": "ui_text",
+    "name": "Model status",
+    "group": "g_levels",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "label": "Twin model status",
+    "format": "{{value}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 620,
+    "y": 260,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_pump",
+    "type": "ui_template",
+    "name": "Pump",
+    "group": "g_status",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Pump</span>\n  <span ng-style=\"{'background': (msg.payload == 'ON' ? '#2e7d32' : (msg.payload == 'OFF' ? '#9e9e9e' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 420,
+    "y": 340,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_valve",
+    "type": "ui_template",
+    "name": "Valve",
+    "group": "g_status",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Valve</span>\n  <span ng-style=\"{'background': (msg.payload == 'OPEN' ? '#0288d1' : (msg.payload == 'CLOSED' ? '#9e9e9e' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 340,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_mode",
+    "type": "ui_template",
+    "name": "Control mode",
+    "group": "g_status",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Control mode</span>\n  <span ng-style=\"{'background': (msg.payload == 'AUTO_PID' ? '#2e7d32' : (msg.payload == 'AUTO_ON_OFF' ? '#1565c0' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 420,
+    "y": 400,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_safety",
+    "type": "ui_template",
+    "name": "Safety state",
+    "group": "g_status",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Safety</span>\n  <span ng-style=\"{'background': (msg.payload == 'NORMAL' ? '#2e7d32' : (msg.payload == 'HIGH_LEVEL' ? '#c62828' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 400,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_sensor",
+    "type": "ui_template",
+    "name": "Sensor",
+    "group": "g_status",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Ultrasonic sensor</span>\n  <span ng-style=\"{'background': (msg.payload == 'true' ? '#2e7d32' : (msg.payload == 'false' ? '#c62828' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 420,
+    "y": 460,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "inj_age",
+    "type": "inject",
+    "name": "every 5 s",
+    "repeat": "5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 130,
+    "y": 500,
+    "wires": [
+      [
+        "fn_age"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_age",
+    "type": "function",
+    "name": "telemetry age",
+    "func": "\nvar last = flow.get(\"lastTelMs\");\nvar age = last ? Math.round((Date.now() - last) / 1000) : null;\nvar state = (age === null) ? \"NO DATA\" : (age > 10 ? \"OFFLINE (\" + age + \" s)\" : \"ONLINE (\" + age + \" s)\");\nreturn { payload: state };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 260,
+    "y": 500,
+    "wires": [
+      [
+        "ui_age"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_age",
+    "type": "ui_template",
+    "name": "Link",
+    "group": "g_status",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "format": "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:2px 4px\">\n  <span style=\"font-size:13px;color:#888\">Telemetry link</span>\n  <span ng-style=\"{'background': (msg.payload == 'ONLINE (0 s)' ? '#2e7d32' : (msg.payload == 'NEVER' ? '#c62828' : '#ff9800')),\n                   'color':'#fff','padding':'3px 12px','border-radius':'12px','font-weight':'600',\n                   'font-size':'14px','min-width':'64px','text-align':'center'}\">{{msg.payload}}</span>\n</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 460,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_setpoint",
+    "type": "ui_numeric",
+    "name": "setpoint",
+    "label": "Setpoint (%)",
+    "tooltip": "Target level in percent",
+    "group": "g_control",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "setpoint",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0",
+    "max": "100",
+    "step": 1,
+    "className": "",
+    "x": 420,
+    "y": 540,
+    "wires": [
+      [
+        "ch_setpoint"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_mode_sel",
+    "type": "ui_dropdown",
+    "name": "control mode",
+    "label": "Control mode",
+    "tooltip": "MANUAL: pump follows the pump command. AUTO_ON_OFF: hysteresis. AUTO_PID: PID with time proportioning.",
+    "place": "Select mode",
+    "group": "g_control",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "multiple": false,
+    "options": [
+      {
+        "label": "AUTO_ON_OFF",
+        "value": "AUTO_ON_OFF",
+        "type": "str"
+      },
+      {
+        "label": "AUTO_PID",
+        "value": "AUTO_PID",
+        "type": "str"
+      },
+      {
+        "label": "MANUAL",
+        "value": "MANUAL",
+        "type": "str"
+      }
+    ],
+    "payload": "",
+    "topic": "mode",
+    "topicType": "str",
+    "className": "",
+    "x": 620,
+    "y": 540,
+    "wires": [
+      [
+        "ch_mode"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_pumpcmd",
+    "type": "ui_dropdown",
+    "name": "pump command",
+    "label": "Pump command",
+    "tooltip": "ON / OFF only act in MANUAL mode. AUTO hands the pump back to the controller.",
+    "place": "AUTO",
+    "group": "g_control",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "multiple": false,
+    "options": [
+      {
+        "label": "AUTO",
+        "value": "AUTO",
+        "type": "str"
+      },
+      {
+        "label": "ON",
+        "value": "ON",
+        "type": "str"
+      },
+      {
+        "label": "OFF",
+        "value": "OFF",
+        "type": "str"
+      },
+      {
+        "label": "KEEP",
+        "value": "KEEP",
+        "type": "str"
+      }
+    ],
+    "payload": "AUTO",
+    "topic": "pump",
+    "topicType": "str",
+    "className": "",
+    "x": 420,
+    "y": 600,
+    "wires": [
+      [
+        "ch_pump"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_valvecmd",
+    "type": "ui_dropdown",
+    "name": "valve command",
+    "label": "Valve command",
+    "tooltip": "KEEP leaves the valve as it is",
+    "place": "KEEP",
+    "group": "g_control",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "multiple": false,
+    "options": [
+      {
+        "label": "KEEP",
+        "value": "KEEP",
+        "type": "str"
+      },
+      {
+        "label": "OPEN",
+        "value": "OPEN",
+        "type": "str"
+      },
+      {
+        "label": "CLOSED",
+        "value": "CLOSED",
+        "type": "str"
+      }
+    ],
+    "payload": "KEEP",
+    "topic": "valve",
+    "topicType": "str",
+    "className": "",
+    "x": 620,
+    "y": 600,
+    "wires": [
+      [
+        "ch_valve"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_setpoint",
+    "type": "change",
+    "name": "remember setpoint",
+    "rules": [
+      {
+        "t": "set",
+        "p": "ui_setpoint",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 800,
+    "y": 540,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_mode",
+    "type": "change",
+    "name": "remember mode",
+    "rules": [
+      {
+        "t": "set",
+        "p": "ui_mode",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 800,
+    "y": 580,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_pump",
+    "type": "change",
+    "name": "remember pump command",
+    "rules": [
+      {
+        "t": "set",
+        "p": "ui_pumpcmd",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 800,
+    "y": 620,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_valve",
+    "type": "change",
+    "name": "remember valve command",
+    "rules": [
+      {
+        "t": "set",
+        "p": "ui_valvecmd",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 800,
+    "y": 660,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "btn_send",
+    "type": "ui_button",
+    "name": "send",
+    "group": "g_control",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "Send command",
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "send",
+    "payload": "",
+    "payloadType": "date",
+    "topic": "send",
+    "topicType": "str",
+    "x": 420,
+    "y": 660,
+    "wires": [
+      [
+        "fn_control"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_control",
+    "type": "function",
+    "name": "build control/request",
+    "func": "\nvar cmd = {\n  schemaVersion: \"1.0\",\n  commandId: \"cmd-\" + Date.now(),\n  timestamp: new Date().toISOString().replace(/\\.\\d{3}Z$/, \"Z\"),\n  requestedBy: \"node-red-dashboard\",\n  controlMode: flow.get(\"ui_mode\") || \"AUTO_ON_OFF\",\n  setpointPct: Number(flow.get(\"ui_setpoint\") !== undefined ? flow.get(\"ui_setpoint\") : 70),\n  pumpCommand: flow.get(\"ui_pumpcmd\") || \"AUTO\",\n  valveCommand: flow.get(\"ui_valvecmd\") || \"KEEP\"\n};\nflow.set(\"lastCommandId\", cmd.commandId);\nreturn { topic: \"waterTank/v1/control/request\", payload: cmd, qos: 1 };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 600,
+    "y": 660,
+    "wires": [
+      [
+        "out_pub"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "in_ack",
+    "type": "mqtt in",
+    "name": "control/ack",
+    "topic": "waterTank/v1/control/ack",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_cfg",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 860,
+    "wires": [
+      [
+        "fn_ack"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_ack",
+    "type": "function",
+    "name": "ack text",
+    "func": "\nvar a = msg.payload || {};\nreturn { payload: (a.accepted ? \"accepted: \" : \"REJECTED: \") + a.reason +\n                   \"  [\" + a.activeControlMode + \", pump \" + a.pumpState + \"]\" };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 860,
+    "wires": [
+      [
+        "ui_ack"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_ack",
+    "type": "ui_text",
+    "name": "ack",
+    "group": "g_control",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "label": "Last command",
+    "format": "{{value}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 600,
+    "y": 860,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_initial",
+    "type": "ui_numeric",
+    "name": "initialLevelPct",
+    "label": "Initial level (%)",
+    "tooltip": "Level at t = 0",
+    "group": "g_sim",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "initialLevelPct",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0",
+    "max": "100",
+    "step": 1,
+    "className": "",
+    "x": 420,
+    "y": 740,
+    "wires": [
+      [
+        "ch_sim_initial"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_qin",
+    "type": "ui_numeric",
+    "name": "qinLpm",
+    "label": "Pump inflow (L/min)",
+    "tooltip": "Nominal pump flow, 6 L/min in the spec",
+    "group": "g_sim",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "qinLpm",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0",
+    "max": "30",
+    "step": 0.1,
+    "className": "",
+    "x": 620,
+    "y": 740,
+    "wires": [
+      [
+        "ch_sim_qin"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_k",
+    "type": "ui_numeric",
+    "name": "outletK",
+    "label": "Outlet k (L/min/\u221acm)",
+    "tooltip": "0.2121 for the spec tank (1.5 L/min at 50 cm)",
+    "group": "g_sim",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "outletK",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0",
+    "max": "1",
+    "step": 0.0001,
+    "className": "",
+    "x": 820,
+    "y": 740,
+    "wires": [
+      [
+        "ch_sim_k"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_sp",
+    "type": "ui_numeric",
+    "name": "setpointPct",
+    "label": "Setpoint (%)",
+    "tooltip": "",
+    "group": "g_sim",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "setpointPct",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0",
+    "max": "100",
+    "step": 1,
+    "className": "",
+    "x": 420,
+    "y": 800,
+    "wires": [
+      [
+        "ch_sim_sp"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_dur",
+    "type": "ui_numeric",
+    "name": "durationSec",
+    "label": "Duration (s)",
+    "tooltip": "300 s is too short to see settling from 30 to 70 %",
+    "group": "g_sim",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "durationSec",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "1",
+    "max": "3600",
+    "step": 10,
+    "className": "",
+    "x": 620,
+    "y": 800,
+    "wires": [
+      [
+        "ch_sim_dur"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_dt",
+    "type": "ui_numeric",
+    "name": "timeStepSec",
+    "label": "Time step (s)",
+    "tooltip": "0.1 s is what the spec asks for",
+    "group": "g_sim",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "wrap": false,
+    "passthru": false,
+    "topic": "timeStepSec",
+    "topicType": "str",
+    "format": "{{value}}",
+    "min": "0.01",
+    "max": "1",
+    "step": 0.01,
+    "className": "",
+    "x": 820,
+    "y": 800,
+    "wires": [
+      [
+        "ch_sim_dt"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "sim_mode",
+    "type": "ui_dropdown",
+    "name": "sim controlMode",
+    "label": "Controller",
+    "tooltip": "MANUAL is available on the API (optional pumpCommand) but not in this form",
+    "place": "AUTO_PID",
+    "group": "g_sim",
+    "order": 7,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "multiple": false,
+    "options": [
+      {
+        "label": "AUTO_PID",
+        "value": "AUTO_PID",
+        "type": "str"
+      },
+      {
+        "label": "AUTO_ON_OFF",
+        "value": "AUTO_ON_OFF",
+        "type": "str"
+      }
+    ],
+    "payload": "AUTO_PID",
+    "topic": "sim_mode",
+    "topicType": "str",
+    "className": "",
+    "x": 420,
+    "y": 860,
+    "wires": [
+      [
+        "ch_sim_mode"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_initial",
+    "type": "change",
+    "name": "remember initialLevelPct",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_initial",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 740,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_qin",
+    "type": "change",
+    "name": "remember qinLpm",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_qin",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 770,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_k",
+    "type": "change",
+    "name": "remember outletK",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_k",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 800,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_sp",
+    "type": "change",
+    "name": "remember setpointPct",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_sp",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 830,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_dur",
+    "type": "change",
+    "name": "remember durationSec",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_dur",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 860,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_dt",
+    "type": "change",
+    "name": "remember timeStepSec",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_dt",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 1040,
+    "y": 890,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ch_sim_mode",
+    "type": "change",
+    "name": "remember sim mode",
+    "rules": [
+      {
+        "t": "set",
+        "p": "sim_mode",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 640,
+    "y": 890,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "btn_sim",
+    "type": "ui_button",
+    "name": "run",
+    "group": "g_sim",
+    "order": 8,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "label": "Run what-if",
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "play_arrow",
+    "payload": "",
+    "payloadType": "date",
+    "topic": "run",
+    "topicType": "str",
+    "x": 420,
+    "y": 920,
+    "wires": [
+      [
+        "fn_simreq"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_simreq",
+    "type": "function",
+    "name": "build simulation/request",
+    "func": "\nfunction num(name, dflt) {\n  var v = flow.get(name);\n  return (v === undefined || v === null || v === \"\") ? dflt : Number(v);\n}\nvar sim = {\n  schemaVersion: \"1.0\",\n  simulationId: \"sim-\" + Date.now(),\n  timestamp: new Date().toISOString().replace(/\\.\\d{3}Z$/, \"Z\"),\n  initialLevelPct: num(\"sim_initial\", 30),\n  qinLpm: num(\"sim_qin\", 6),\n  outletK: num(\"sim_k\", 0.2121),\n  setpointPct: num(\"sim_sp\", 70),\n  controlMode: flow.get(\"sim_mode\") || \"AUTO_PID\",\n  durationSec: num(\"sim_dur\", 900),\n  timeStepSec: num(\"sim_dt\", 0.1)\n};\nflow.set(\"pendingSim\", sim.simulationId);\nnode.status({ fill: \"blue\", shape: \"dot\", text: \"sent \" + sim.simulationId });\nreturn { topic: \"waterTank/v1/simulation/request\", payload: sim, qos: 1 };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 620,
+    "y": 920,
+    "wires": [
+      [
+        "out_pub"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_simres",
+    "type": "function",
+    "name": "format simulation/result",
+    "func": "\nvar r = msg.payload || {};\nfunction f(v, unit, digits) {\n  if (v === undefined || v === null) return \"not computable (omitted)\";\n  return Number(v).toFixed(digits) + unit;\n}\nvar lines = [\n  \"status: \" + r.status,\n  \"final level: \" + f(r.finalLevelPct, \" %\", 2),\n  \"settling time (+/-2 pp): \" + f(r.settlingTimeSec, \" s\", 1),\n  \"overshoot: \" + f(r.overshootPct, \" %\", 2),\n  \"mean abs error: \" + f(r.meanAbsoluteErrorPct, \" pp\", 2),\n  \"pump duty cycle: \" + f(r.pumpDutyCyclePct, \" %\", 1)\n];\nif (r.reason) lines.push(\"reason: \" + r.reason);\nreturn { payload: lines.join(\"\\n\") };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 760,
+    "wires": [
+      [
+        "ui_simres"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_simres",
+    "type": "ui_template",
+    "name": "result",
+    "group": "g_sim",
+    "order": 9,
+    "width": 6,
+    "height": 4,
+    "format": "<div style=\"white-space:pre-wrap;font-family:monospace;font-size:13px;line-height:1.5\">{{msg.payload}}</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 620,
+    "y": 760,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_alarm",
+    "type": "function",
+    "name": "alarm list",
+    "func": "\nvar a = msg.payload || {};\nif (!a.alarmCode) return null;\nvar st = flow.get(\"alarms\") || {};\nif (a.active) st[a.alarmCode] = { code: a.alarmCode, severity: a.severity,\n                                  source: a.source, message: a.message,\n                                  ts: a.timestamp, active: true };\nelse if (st[a.alarmCode]) st[a.alarmCode].active = false;\nflow.set(\"alarms\", st);\nvar list = Object.keys(st).map(function (k) { return st[k]; });\nlist.sort(function (x, y) { return (x.active === y.active) ? (x.ts < y.ts ? 1 : -1) : (x.active ? -1 : 1); });\nreturn { payload: list };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 620,
+    "wires": [
+      [
+        "ui_alarms"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "ui_alarms",
+    "type": "ui_template",
+    "name": "alarms",
+    "group": "g_alarms",
+    "order": 1,
+    "width": 6,
+    "height": 5,
+    "format": "<div ng-if=\"!msg.payload || msg.payload.length === 0\"\n       style=\"color:#888;font-size:13px;padding:4px\">No alarms yet.</div>\n  <div ng-repeat=\"a in msg.payload\" style=\"padding:6px 2px;border-bottom:1px solid #eee\">\n    <div style=\"display:flex;justify-content:space-between;align-items:center\">\n      <span ng-style=\"{'background': a.active ? (a.severity == 'CRITICAL' ? '#c62828' : '#ff9800') : '#9e9e9e',\n                       'color':'#fff','padding':'2px 8px','border-radius':'10px','font-size':'12px',\n                       'font-weight':'600'}\">{{a.code}}</span>\n      <span style=\"font-size:11px;color:#999\">{{a.ts}}</span>\n    </div>\n    <div style=\"font-size:12px;margin-top:3px\">{{a.message}}\n      <span ng-if=\"!a.active\" style=\"color:#2e7d32\">(cleared)</span></div>\n  </div>",
+    "storeOutMessages": true,
+    "fwdInMessages": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 560,
+    "y": 620,
+    "wires": [
+      []
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "inj_init",
+    "type": "inject",
+    "name": "on start",
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1.5",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 130,
+    "y": 960,
+    "wires": [
+      [
+        "fn_init"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "fn_init",
+    "type": "function",
+    "name": "dashboard defaults",
+    "func": "\n// Dashboard widgets start empty. Push the demo defaults into them (and into the\n// flow context the \"build request\" functions read) once, at startup.\nvar d = {\n  ui_setpoint: 70, ui_mode: \"AUTO_ON_OFF\", ui_pumpcmd: \"AUTO\", ui_valvecmd: \"KEEP\",\n  sim_initial: 30, sim_qin: 6, sim_k: 0.2121, sim_sp: 70,\n  sim_dur: 900, sim_dt: 0.1, sim_mode: \"AUTO_PID\"\n};\nObject.keys(d).forEach(function (k) { flow.set(k, d[k]); });\nreturn [\n  { payload: d.ui_setpoint }, { payload: d.ui_mode }, { payload: d.ui_pumpcmd },\n  { payload: d.ui_valvecmd }, { payload: d.sim_initial }, { payload: d.sim_qin },\n  { payload: d.sim_k }, { payload: d.sim_sp }, { payload: d.sim_dur },\n  { payload: d.sim_dt }, { payload: d.sim_mode }\n];\n",
+    "outputs": 11,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 320,
+    "y": 960,
+    "wires": [
+      [
+        "ui_setpoint"
+      ],
+      [
+        "ui_mode_sel"
+      ],
+      [
+        "ui_pumpcmd"
+      ],
+      [
+        "ui_valvecmd"
+      ],
+      [
+        "sim_initial"
+      ],
+      [
+        "sim_qin"
+      ],
+      [
+        "sim_k"
+      ],
+      [
+        "sim_sp"
+      ],
+      [
+        "sim_dur"
+      ],
+      [
+        "sim_dt"
+      ],
+      [
+        "sim_mode"
+      ]
+    ],
+    "z": "flow_main"
+  },
+  {
+    "id": "out_pub",
+    "type": "mqtt out",
+    "name": "publish",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_cfg",
+    "x": 860,
+    "y": 920,
+    "wires": [],
+    "z": "flow_main"
+  },
+  {
+    "id": "note_1",
+    "type": "comment",
+    "name": "MQTT broker host/port -> double-click the 'Water Tank Broker' config node",
+    "info": "Import this file, open the 'Water Tank Broker (EDIT HOST + PORT HERE)' config node\nand set the host/port of the Mosquitto broker (default localhost:1883).\nEvery MQTT node in this flow uses that one config node.",
+    "x": 300,
+    "y": 40,
+    "wires": [],
+    "z": "flow_main"
+  }
+    ]
