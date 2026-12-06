@@ -1,0 +1,4 @@
+paho-mqtt>=2.0
+# optional (only for compare_controllers.py plots / tests):
+matplotlib
+scipy
